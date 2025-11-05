@@ -1,0 +1,8 @@
+fastapi==0.109.2
+uvicorn[standard]==0.27.1
+python-multipart==0.0.9
+torch>=2.0.0
+transformers>=4.36.0
+pillow>=10.0.0
+# Necesario para descargar modelos desde Hugging Face Hub de forma segura
+huggingface-hub>=0.20.0
