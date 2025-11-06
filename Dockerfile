@@ -1,5 +1,5 @@
 # Usamos una imagen base de Python ligera pero completa
-FROM python:3.9-slim
+FROM python:3.10-slim
 
 # Evita que Python genere archivos .pyc y permite ver logs en tiempo real
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -18,22 +18,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# 3. PRE-CARGA DE AMBOS MODELOS
-# Ejecutamos un script que carga ambos modelos para forzar su descarga
-RUN python -c "from transformers import AutoProcessor, AutoConfig, pipeline; \
-    from transformers.dynamic_module_utils import get_class_from_dynamic_module; \
+# 3. PRE-CARGA DE AMBOS MODELOS (Actualizado)
+RUN python -c "from transformers import pipeline; \
+    import torch.hub; \
     \
-    AESTHETICS_MODEL = 'shunk031/aesthetics-predictor-v2-sac-logos-ava1-l14-linearMSE'; \
     CLASSIFIER_MODEL = 'google/siglip-so400m-patch14-384'; \
+    AESTHETIC_HEAD_URL = 'https://github.com/discus0434/aesthetic-predictor-v2-5/raw/main/models/aesthetic_predictor_v2_5.pth'; \
     \
-    print('--- Descargando Modelo 1: Aesthetics ---'); \
-    AutoProcessor.from_pretrained(AESTHETICS_MODEL, trust_remote_code=True); \
-    config = AutoConfig.from_pretrained(AESTHETICS_MODEL, trust_remote_code=True); \
-    ModelClass = get_class_from_dynamic_module('modeling_v2.AestheticsPredictorV2Linear', AESTHETICS_MODEL, trust_remote_code=True); \
-    ModelClass.from_pretrained(AESTHETICS_MODEL, config=config, trust_remote_code=True); \
-    \
-    print('--- Descargando Modelo 2: Classifier ---'); \
+    print('--- Descargando Modelo 1: Classifier (Base SigLIP) ---'); \
     pipeline(task='zero-shot-image-classification', model=CLASSIFIER_MODEL); \
+    \
+    print('--- Descargando Modelo 2: Aesthetic Head (.pth) ---'); \
+    torch.hub.load_state_dict_from_url(AESTHETIC_HEAD_URL, map_location='cpu'); \
     \
     print('Todos los modelos descargados exitosamente en', '/app/model_cache')"
 
