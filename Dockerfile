@@ -9,7 +9,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# 1. Instalar dependencias del sistema necesarias para Pillow y Torch si fuera necesario
+# 1. Instalar dependencias del sistema
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
@@ -18,17 +18,24 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# 3. PRE-CARGA DEL MODELO (Paso crucial para embeberlo)
-# Creamos un script temporal que solo carga el modelo para forzar su descarga
-RUN python -c "from transformers import AutoProcessor, AutoConfig; \
+# 3. PRE-CARGA DE AMBOS MODELOS
+# Ejecutamos un script que carga ambos modelos para forzar su descarga
+RUN python -c "from transformers import AutoProcessor, AutoConfig, pipeline; \
     from transformers.dynamic_module_utils import get_class_from_dynamic_module; \
-    MODEL_ID = 'shunk031/aesthetics-predictor-v2-sac-logos-ava1-l14-linearMSE'; \
-    print('Descargando modelo para embeber en la imagen Docker...'); \
-    AutoProcessor.from_pretrained(MODEL_ID, trust_remote_code=True); \
-    config = AutoConfig.from_pretrained(MODEL_ID, trust_remote_code=True); \
-    ModelClass = get_class_from_dynamic_module('modeling_v2.AestheticsPredictorV2Linear', MODEL_ID, trust_remote_code=True); \
-    ModelClass.from_pretrained(MODEL_ID, config=config, trust_remote_code=True); \
-    print('Modelo descargado exitosamente en', '/app/model_cache')"
+    \
+    AESTHETICS_MODEL = 'shunk031/aesthetics-predictor-v2-sac-logos-ava1-l14-linearMSE'; \
+    CLASSIFIER_MODEL = 'google/siglip-so400m-patch14-384'; \
+    \
+    print('--- Descargando Modelo 1: Aesthetics ---'); \
+    AutoProcessor.from_pretrained(AESTHETICS_MODEL, trust_remote_code=True); \
+    config = AutoConfig.from_pretrained(AESTHETICS_MODEL, trust_remote_code=True); \
+    ModelClass = get_class_from_dynamic_module('modeling_v2.AestheticsPredictorV2Linear', AESTHETICS_MODEL, trust_remote_code=True); \
+    ModelClass.from_pretrained(AESTHETICS_MODEL, config=config, trust_remote_code=True); \
+    \
+    print('--- Descargando Modelo 2: Classifier ---'); \
+    pipeline(task='zero-shot-image-classification', model=CLASSIFIER_MODEL); \
+    \
+    print('Todos los modelos descargados exitosamente en', '/app/model_cache')"
 
 # 4. Copiar el código de la aplicación
 COPY app/ ./app/
