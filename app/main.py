@@ -244,14 +244,7 @@ async def predict_aesthetics(file: UploadFile = File(...)):
             "filename": file.filename,
             "endpoint": "aesthetics_scorer",
             "aesthetic_score": round(score, 4),
-            "technical_score": technical_metrics["technical_score"],
-            "technical_details": {
-                "sharpness_score": technical_metrics["sharpness_score"],
-                "brightness_score": technical_metrics["brightness_score"],
-                "noise_score": technical_metrics["noise_score"],
-                "color_balance_score": technical_metrics["color_balance_score"]
-            },
-            "raw_values": technical_metrics["raw_values"]
+            "technical_score": technical_metrics["technical_score"]
         }
     except UnidentifiedImageError:
         raise HTTPException(status_code=400, detail="Archivo de imagen corrupto o no válido.")
