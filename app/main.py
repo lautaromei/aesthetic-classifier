@@ -5,6 +5,9 @@ import io
 import torch
 from typing import List
 
+# --- Import del módulo de scoring técnico ---
+from app.technical_score import evaluate_image_quality
+
 # --- Imports de Transformers (solo los que necesitamos) ---
 from transformers import (
     pipeline,
@@ -199,10 +202,11 @@ async def startup_event():
 @app.get("/")
 async def root():
     return {
-        "status": "online", 
+        "status": "online",
         "device": DEVICE,
+        "version": "v0.3",
         "models_loaded": {
-            "aesthetics_scorer": "AestheticPredictorV2_5 (base: SigLIP)",
+            "aesthetics_scorer": "AestheticPredictorV2_5 (base: SigLIP)  .",
             "zero_shot_classifier": CLASSIFIER_MODEL_ID
         }
     }
@@ -233,10 +237,21 @@ async def predict_aesthetics(file: UploadFile = File(...)):
         else:
             score = outputs.item() if isinstance(outputs, torch.Tensor) else outputs[0].item()
 
+        # Calcular el technical score
+        technical_metrics = evaluate_image_quality(image)
+
         return {
             "filename": file.filename,
             "endpoint": "aesthetics_scorer",
-            "aesthetic_score": round(score, 4)
+            "aesthetic_score": round(score, 4),
+            "technical_score": technical_metrics["technical_score"],
+            "technical_details": {
+                "sharpness_score": technical_metrics["sharpness_score"],
+                "brightness_score": technical_metrics["brightness_score"],
+                "noise_score": technical_metrics["noise_score"],
+                "color_balance_score": technical_metrics["color_balance_score"]
+            },
+            "raw_values": technical_metrics["raw_values"]
         }
     except UnidentifiedImageError:
         raise HTTPException(status_code=400, detail="Archivo de imagen corrupto o no válido.")

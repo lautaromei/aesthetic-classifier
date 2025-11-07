@@ -8,3 +8,6 @@ huggingface-hub>=0.20.0
 sentencepiece
 protobuf
 accelerate
+opencv-python-headless
+numpy
+matplotlib
